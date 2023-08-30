@@ -1,0 +1,20 @@
+[package]
+name = "prost-serde"
+version = "0.1.0"
+authors = ["Michael van Straten <michael@vanstraten.de>"]
+license = "Apache-2.0"
+repository = "https://github.com/tokio-rs/prost"
+documentation = "https://docs.rs/prost"
+readme = "README.md"
+description = "Serde backend for prost crate"
+keywords = ["deserialization", "serialization"]
+categories = ["encoding"]
+edition = "2021"
+rust-version = "1.60"
+
+[dependencies]
+bytes = { version = "1", default-features = false }
+serde = "1.0.210"
+
+[dev-dependencies]
+serde.features = ["derive"]

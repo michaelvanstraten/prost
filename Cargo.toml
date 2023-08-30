@@ -4,6 +4,7 @@ members = [
   "conformance",
   "prost",
   "prost-build",
+  "prost-serde",
   "prost-derive",
   "prost-types",
   "protobuf",
