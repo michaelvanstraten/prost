@@ -1,4 +1,3 @@
-use std;
 use std::fmt::{self, Display};
 
 use serde::{de, ser};
@@ -13,7 +12,6 @@ pub enum Error {
     // Deserialize impl for a struct may return an error because a required
     // field is missing.
     Message(String),
-
     // !: missing error variants
 }
 

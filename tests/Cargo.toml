@@ -19,6 +19,9 @@ anyhow = "1.0.1"
 cfg-if = "1"
 prost = { path = "../prost" }
 prost-types = { path = "../prost-types" }
+prost-serde = { path = "../prost-serde" }
+protobuf = { path = "../protobuf" }
+serde = "1"
 
 [dev-dependencies]
 prost-build = { path = "../prost-build", features = ["cleanup-markdown"] }

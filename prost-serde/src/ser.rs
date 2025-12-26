@@ -1,12 +1,32 @@
+use bytes::BufMut;
 use serde::{ser, Serialize};
 
-use crate::error::{Error, Result};
+use prost::encoding::{encode_key, encode_varint, WireType};
 
-pub struct Serializer {
-    // !: figure out fields
+use crate::{error::{Error, Result}, metadata::Metadata};
+
+pub struct Serializer<'ser, B> {
+    buf: &'ser mut B,
+    next_tag: u32,
 }
 
-impl<'a> ser::Serializer for &'a mut Serializer {
+impl<'ser, B: BufMut> Serializer<'ser, B> {
+    fn encode_key(&mut self, wire_type: WireType) {
+        // !: return error if over max tag
+        encode_key(self.next_tag, wire_type, &mut self.buf);
+    }
+
+    fn encode_varint(&mut self, value: u64) {
+        // !: return error if over max tag
+        encode_varint(value, &mut self.buf);
+    }
+}
+
+impl<'a, 'ser, B> ser::Serializer for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+    'a: 'ser,
+{
     type Ok = ();
 
     type Error = Error;
@@ -20,47 +40,76 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     type SerializeStructVariant = Self;
 
     fn serialize_bool(self, v: bool) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(u64::from(v));
+        Ok(())
     }
 
     fn serialize_i8(self, v: i8) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(((v << 1) ^ (v >> 7)) as u8 as u64);
+        Ok(())
     }
 
     fn serialize_i16(self, v: i16) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(((v << 1) ^ (v >> 15)) as u16 as u64);
+        Ok(())
     }
 
     fn serialize_i32(self, v: i32) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(((v << 1) ^ (v >> 31)) as u32 as u64);
+        Ok(())
     }
 
     fn serialize_i64(self, v: i64) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        self.encode_varint(((v << 1) ^ (v >> 63)) as u64);
+        Ok(())
     }
 
     fn serialize_u8(self, v: u8) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(u64::from(v));
+        Ok(())
     }
 
     fn serialize_u16(self, v: u16) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(u64::from(v));
+        Ok(())
     }
 
     fn serialize_u32(self, v: u32) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        // !: optimization for binary packing support
+        self.encode_varint(u64::from(v));
+        Ok(())
     }
 
     fn serialize_u64(self, v: u64) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::Varint);
+        self.encode_varint(v);
+        Ok(())
     }
 
     fn serialize_f32(self, v: f32) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::ThirtyTwoBit);
+        self.buf.put_f32_le(v);
+        Ok(())
     }
 
     fn serialize_f64(self, v: f64) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::SixtyFourBit);
+        self.buf.put_f64_le(v);
+        Ok(())
     }
 
     fn serialize_char(self, v: char) -> Result<()> {
@@ -68,22 +117,25 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     }
 
     fn serialize_str(self, v: &str) -> Result<()> {
-        todo!()
+        self.serialize_bytes(v.as_bytes())
     }
 
     fn serialize_bytes(self, v: &[u8]) -> Result<()> {
-        todo!()
+        self.encode_key(WireType::LengthDelimited);
+        self.encode_varint(v.len() as u64);
+        self.buf.put(v);
+        Ok(())
     }
 
     fn serialize_none(self) -> Result<()> {
-        todo!()
+        Ok(())
     }
 
     fn serialize_some<T>(self, value: &T) -> Result<()>
     where
         T: ?Sized + Serialize,
     {
-        todo!()
+        value.serialize(self)
     }
 
     fn serialize_unit(self) -> Result<()> {
@@ -168,7 +220,10 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeSeq for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeSeq for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -184,7 +239,10 @@ impl<'a> ser::SerializeSeq for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeTuple for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeTuple for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -200,7 +258,10 @@ impl<'a> ser::SerializeTuple for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeTupleStruct for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeTupleStruct for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -216,7 +277,10 @@ impl<'a> ser::SerializeTupleStruct for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeTupleVariant for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeTupleVariant for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -232,7 +296,10 @@ impl<'a> ser::SerializeTupleVariant for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeMap for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeMap for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -255,7 +322,30 @@ impl<'a> ser::SerializeMap for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeStruct for &'a mut Serializer {
+impl<'a, 'ser, B> ser::SerializeStruct for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
+    type Ok = ();
+    type Error = Error;
+
+    fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<()>
+    where
+        T: ?Sized + Serialize,
+    {
+        let tag = <T as Metadata>::tag().unwrap_or(todo!());
+        let encoding = <T as Metadata>::encoding().unwrap_or(todo!());
+    }
+
+    fn end(self) -> Result<()> {
+        todo!()
+    }
+}
+
+impl<'a, 'ser, B> ser::SerializeStructVariant for &'a mut Serializer<'ser, B>
+where
+    B: BufMut,
+{
     type Ok = ();
     type Error = Error;
 
@@ -269,44 +359,4 @@ impl<'a> ser::SerializeStruct for &'a mut Serializer {
     fn end(self) -> Result<()> {
         todo!()
     }
-}
-
-impl<'a> ser::SerializeStructVariant for &'a mut Serializer {
-    type Ok = ();
-    type Error = Error;
-
-    fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<()>
-    where
-        T: ?Sized + Serialize,
-    {
-        todo!()
-    }
-
-    fn end(self) -> Result<()> {
-        todo!()
-    }
-}
-
-#[test]
-fn test_struct() {
-    #[derive(Serialize)]
-    struct Test {
-        int: u32,
-        seq: Vec<&'static str>,
-    }
-
-    todo!()
-}
-
-#[test]
-fn test_enum() {
-    #[derive(Serialize)]
-    enum E {
-        Unit,
-        Newtype(u32),
-        Tuple(u32, u32),
-        Struct { a: u32 },
-    }
-
-    todo!()
 }

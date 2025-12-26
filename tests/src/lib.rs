@@ -153,9 +153,11 @@ use alloc::vec::Vec;
 
 use anyhow::anyhow;
 use prost::bytes::Buf;
+use serde::{Deserialize, Serialize};
 
 use prost::Message;
 
+#[derive(Debug)]
 pub enum RoundtripResult {
     /// The roundtrip succeeded.
     Ok(Vec<u8>),
@@ -164,6 +166,17 @@ pub enum RoundtripResult {
     DecodeError(prost::DecodeError),
     /// Re-encoding or validating the data failed.  This indicates a bug in `prost`.
     Error(anyhow::Error),
+}
+
+impl PartialEq for RoundtripResult {
+    fn eq(&self, other: &RoundtripResult) -> bool {
+        match (self, other) {
+            (RoundtripResult::Ok(buf1), RoundtripResult::Ok(buf2)) => buf1 == buf2,
+            (RoundtripResult::DecodeError(err1), RoundtripResult::DecodeError(err2)) => err1 == err2,
+            (RoundtripResult::Error(err1), RoundtripResult::Error(err2)) => err1.to_string() == err2.to_string(),
+            _ => false,
+        }
+    }
 }
 
 impl RoundtripResult {
@@ -249,6 +262,15 @@ where
     }
 
     RoundtripResult::Ok(buf1)
+}
+
+/// Tests round-tripping a message type. The message should be compiled with `BTreeMap` fields,
+/// otherwise the comparison may fail due to inconsistent `HashMap` entry encoding ordering.
+pub fn roundtrip_serde<'a, M>(data: &'a [u8]) -> RoundtripResult
+where
+    M: Serialize + Deserialize<'a>,
+{
+    todo!()
 }
 
 /// Generic roundtrip serialization check for messages.

@@ -15,6 +15,7 @@ use syn::{
 };
 
 mod field;
+mod derive_message;
 use crate::field::Field;
 
 fn try_message(input: TokenStream) -> Result<TokenStream, Error> {

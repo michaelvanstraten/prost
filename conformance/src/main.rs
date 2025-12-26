@@ -8,7 +8,7 @@ use protobuf::conformance::{
 };
 use protobuf::test_messages::proto2::TestAllTypesProto2;
 use protobuf::test_messages::proto3::TestAllTypesProto3;
-use tests::{roundtrip, RoundtripResult};
+use tests::{roundtrip, roundtrip_serde, RoundtripResult};
 
 fn main() -> io::Result<()> {
     env_logger::init();
